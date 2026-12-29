@@ -1,0 +1,17 @@
+{
+  "name": "mini-rally-rush-relay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Worldwide WebSocket multiplayer relay server for Mini Rally Rush (Windows <-> Android <-> Web)",
+  "main": "race-server.js",
+  "scripts": {
+    "start": "node race-server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
