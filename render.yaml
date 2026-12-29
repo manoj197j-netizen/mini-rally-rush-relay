@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: mini-rally-rush-relay
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install --omit=dev
+    startCommand: node race-server.js
+    healthCheckPath: /health
+    autoDeploy: true
