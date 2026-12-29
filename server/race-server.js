@@ -64,6 +64,7 @@ function sanitizeRoomState(room) {
     stageLength: room.stageLength || 'medium',
     laps: 1,
     difficulty: room.difficulty,
+    includeAI: !!room.includeAI,
     players: room.players.map((p) => ({
       id: p.id,
       name: p.name,
@@ -96,21 +97,23 @@ function buildRoster(room) {
     });
   });
 
-  const availLiveries = LIVERIES.filter((l) => !usedLiveries.has(l.id));
-  let aiIdx = 0;
-  for (let slot = room.players.length; slot < MAX_PLAYERS; slot++) {
-    const liv = availLiveries[aiIdx] || LIVERIES[slot % LIVERIES.length];
-    const aiName = AI_NAMES[aiIdx % AI_NAMES.length];
-    roster.push({
-      id: `ai_${aiIdx}`,
-      name: aiName,
-      slot,
-      isHuman: false,
-      color: liv.color,
-      texture: liv.texture,
-      number: liv.number
-    });
-    aiIdx++;
+  if (room.includeAI) {
+    const availLiveries = LIVERIES.filter((l) => !usedLiveries.has(l.id));
+    let aiIdx = 0;
+    for (let slot = room.players.length; slot < MAX_PLAYERS; slot++) {
+      const liv = availLiveries[aiIdx] || LIVERIES[slot % LIVERIES.length];
+      const aiName = AI_NAMES[aiIdx % AI_NAMES.length];
+      roster.push({
+        id: `ai_${aiIdx}`,
+        name: aiName,
+        slot,
+        isHuman: false,
+        color: liv.color,
+        texture: liv.texture,
+        number: liv.number
+      });
+      aiIdx++;
+    }
   }
   return roster;
 }
@@ -203,6 +206,7 @@ export function startRaceServer(port = DEFAULT_PORT) {
         stageLength: ['short', 'medium', 'long'].includes(msg.stageLength) ? msg.stageLength : 'medium',
         laps: 1,
         difficulty: ['easy', 'normal', 'hard'].includes(msg.difficulty) ? msg.difficulty : 'normal',
+        includeAI: msg.includeAI === true, // Disabled by default in multiplayer!
         players: [player]
       };
       rooms.set(code, room);
@@ -271,6 +275,7 @@ export function startRaceServer(port = DEFAULT_PORT) {
       if (['forest', 'snow', 'desert', 'coastal', 'grassland', 'city'].includes(msg.trackId)) currentRoom.trackId = msg.trackId;
       if (['short', 'medium', 'long'].includes(msg.stageLength)) currentRoom.stageLength = msg.stageLength;
       if (['easy', 'normal', 'hard'].includes(msg.difficulty)) currentRoom.difficulty = msg.difficulty;
+      if (typeof msg.includeAI === 'boolean') currentRoom.includeAI = msg.includeAI;
       broadcast(currentRoom, sanitizeRoomState(currentRoom));
       return;
     }
@@ -289,10 +294,12 @@ export function startRaceServer(port = DEFAULT_PORT) {
         trackSeed,
         laps: 1,
         difficulty: currentRoom.difficulty,
+        includeAI: !!currentRoom.includeAI,
         startAt,
         roster
       });
-      console.log(`[ROOM ${currentRoom.code}] Race started (${currentRoom.players.length} humans + ${5 - currentRoom.players.length} AI)`);
+      const aiCount = currentRoom.includeAI ? Math.max(0, 5 - currentRoom.players.length) : 0;
+      console.log(`[ROOM ${currentRoom.code}] Race started (${currentRoom.players.length} humans + ${aiCount} AI)`);
       return;
     }
 
